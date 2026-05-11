@@ -5,6 +5,7 @@ messages:
   usage: "§fKullanım: /crafter <status|reload|magaza|sandik>"
   no_permission: "§cBu komutu kullanmak için yetkiniz yok!"
   reloaded: "§aEklenti başarıyla yenilendi!"
+  reload_error: "§cHata: Yenileme sırasında bir sorun oluştu! ({0})"
   status_title: "§fSunucu Durumu:"
   status_connected: "§aBAĞLI"
   status_disconnected: "§cBAĞLI DEĞİL"
@@ -47,3 +48,8 @@ messages:
   gui_chest_claim: "§eTeslim almak için tıkla!"
   gui_chest_status_used: "Kullanıldı"
   gui_chest_status_pending: "Bekliyor"
+  
+  new_version_available: "CrafterConnect'in yeni bir sürümü mevcut!"
+  current_version: "Mevcut Sürüm: {0}"
+  latest_version: "En Son Sürüm: {0}"
+  download_url: "İndir: {0}"

@@ -5,6 +5,7 @@ messages:
   usage: "§fUsage: /crafter <status|reload|shop|chest>"
   no_permission: "§cYou don't have permission to use this command!"
   reloaded: "§aPlugin reloaded successfully!"
+  reload_error: "§cError: Something went wrong during reload! ({0})"
   status_title: "§fServer Status:"
   status_connected: "§aCONNECTED"
   status_disconnected: "§cDISCONNECTED"
@@ -47,3 +48,8 @@ messages:
   gui_chest_claim: "§eClick to claim!"
   gui_chest_status_used: "Used"
   gui_chest_status_pending: "Pending"
+  
+  new_version_available: "A new version of CrafterConnect is available!"
+  current_version: "Current Version: {0}"
+  latest_version: "Latest Version: {0}"
+  download_url: "Download: {0}"
