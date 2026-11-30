@@ -6,8 +6,12 @@ import java.util.Properties;
 /** Plugin version (written from the Maven version at build time) */
 public final class BuildInfo {
 
-    /** Protocol spoken with the backend (#37): dedupe by commandId, persistent queue, hello/heartbeat */
-    public static final int PROTOCOL_VERSION = 2;
+    /** WebSocket protocol 3 (#673): game-agnostic envelope, batched acks, resume, requests in both directions */
+    public static final int PROTOCOL_V3 = 3;
+    /** Protocol 2 (#37): legacy connections and backends without protocol 3 */
+    public static final int PROTOCOL_V2 = 2;
+    /** Protocol announced on connect */
+    public static final int PROTOCOL_VERSION = PROTOCOL_V3;
     /** Game type of this plugin (catalog id) */
     public static final String GAME = "minecraft";
 
@@ -30,6 +34,6 @@ public final class BuildInfo {
         } catch (Exception ignored) {
             // if the version cannot be read the default below is used
         }
-        return "2.0.0";
+        return "2.1.0";
     }
 }

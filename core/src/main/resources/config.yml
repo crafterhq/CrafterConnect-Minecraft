@@ -1,5 +1,5 @@
 # ╔══════════════════════════════════════════════════════╗
-# ║  CrafterConnect 2.0                                  ║
+# ║  CrafterConnect 2.1                                  ║
 # ║  Paper / Spigot, Velocity, BungeeCord                ║
 # ╚══════════════════════════════════════════════════════╝
 #
@@ -49,10 +49,18 @@ playtime:
   # already counted playtime with the old plugin (it would be counted twice).
   import-history: false
 
+# Live console from the dashboard: lets the store owner run console commands on this server from the Crafter panel
+# and see their output (Paper/Spigot). Delivery commands do not need it. Leave off unless you use the panel console.
+console:
+  enabled: false
+
 # Verbose logging
 debug-mode: false
 
 # --- Advanced ---
+# Connection protocol: auto (WebSocket protocol 3; HTTP long-poll when WebSockets are blocked; protocol 2 for older
+# Crafter versions) or 2 (always the 2.0 protocol). Leave on auto.
+protocol: auto
 use-ssl: true
 reconnect-delay-seconds: 5
 max-reconnect-attempts: -1

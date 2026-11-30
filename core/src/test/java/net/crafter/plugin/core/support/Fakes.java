@@ -3,6 +3,7 @@ package net.crafter.plugin.core.support;
 import net.crafter.plugin.core.config.ConfigSource;
 import net.crafter.plugin.core.connect.HttpTransport;
 import net.crafter.plugin.core.platform.CrafterLog;
+import net.crafter.plugin.core.platform.OnlinePlayer;
 import net.crafter.plugin.core.platform.Platform;
 
 import java.net.URI;
@@ -98,6 +99,26 @@ public final class Fakes {
             return messages();
         }
         @Override public CrafterLog log() { return log; }
+
+        /** Protocol 3 (#697): online list, playtime and console capture switches */
+        public volatile boolean playerStats = false;
+        public volatile boolean console = false;
+        public final List<String> consoleCommands = Collections.synchronizedList(new ArrayList<>());
+        @Override public List<OnlinePlayer> onlinePlayerList() {
+            List<OnlinePlayer> list = new ArrayList<>();
+            synchronized (online) {
+                for (String name : online) {
+                    list.add(new OnlinePlayer(UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
+                }
+            }
+            return list;
+        }
+        @Override public boolean supportsPlayerStats() { return playerStats; }
+        @Override public boolean supportsConsoleCapture() { return console; }
+        @Override public void executeConsole(String command, Consumer<List<String>> done) {
+            consoleCommands.add(command);
+            done.accept(List.of("ran " + command, "\u00a7aok"));
+        }
     }
 
     /** Simple read from the bundled tr.yml (no YAML library in tests) */
