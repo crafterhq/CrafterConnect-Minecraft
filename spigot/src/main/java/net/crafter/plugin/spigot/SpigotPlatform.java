@@ -4,6 +4,7 @@ import net.crafter.plugin.core.LanguageManager;
 import net.crafter.plugin.core.config.ConfigSource;
 import net.crafter.plugin.core.platform.CrafterLog;
 import net.crafter.plugin.core.platform.FloodgateBridge;
+import net.crafter.plugin.core.platform.OnlinePlayer;
 import net.crafter.plugin.core.platform.Platform;
 import net.crafter.plugin.core.playtime.AfkSource;
 import net.crafter.plugin.core.playtime.PlayerSnapshot;
@@ -23,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -253,6 +255,54 @@ public class SpigotPlatform implements Platform {
         List<UUID> ids = new ArrayList<>();
         for (Player p : Bukkit.getOnlinePlayers()) ids.add(p.getUniqueId());
         return ids;
+    }
+
+    // --- Protocol 3 (#697) ---
+
+    @Override
+    public List<OnlinePlayer> onlinePlayerList() {
+        List<OnlinePlayer> list = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) list.add(new OnlinePlayer(p.getUniqueId(), p.getName()));
+        return list;
+    }
+
+    @Override
+    public boolean supportsConsoleCapture() {
+        return true;
+    }
+
+    /** Runs on the main thread (global region on Folia) with a sender that captures the command's output */
+    @Override
+    public void executeConsole(String command, Consumer<List<String>> done) {
+        scheduler.runGlobal(() -> {
+            List<String> lines = Collections.synchronizedList(new ArrayList<>());
+            try {
+                boolean known = Bukkit.dispatchCommand(ConsoleCapture.sender(lines::add), command);
+                if (!known && lines.isEmpty()) lines.add("Unknown command.");
+            } catch (Throwable t) {
+                lines.add("Command failed: " + t.getClass().getSimpleName());
+            }
+            done.accept(new ArrayList<>(lines));
+        });
+    }
+
+    @Override
+    public Map<String, Object> statusDetails() {
+        Map<String, Object> details = new HashMap<>();
+        try {
+            Object tps = Bukkit.getServer().getClass().getMethod("getTPS").invoke(Bukkit.getServer());
+            if (tps instanceof double[] values && values.length > 0) {
+                details.put("tps", Math.round(Math.min(20.0, values[0]) * 100.0) / 100.0);
+            }
+        } catch (Throwable unsupported) {
+            // Spigot has no TPS API; Folia has no global TPS
+        }
+        try {
+            if (!Bukkit.getWorlds().isEmpty()) details.put("map", Bukkit.getWorlds().get(0).getName());
+        } catch (Throwable unavailable) {
+            // optional field
+        }
+        return details;
     }
 
     @Override

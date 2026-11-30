@@ -3,6 +3,7 @@ package net.crafter.plugin.bungee;
 import net.crafter.plugin.core.config.ConfigSource;
 import net.crafter.plugin.core.platform.CrafterLog;
 import net.crafter.plugin.core.platform.FloodgateBridge;
+import net.crafter.plugin.core.platform.OnlinePlayer;
 import net.crafter.plugin.core.platform.Platform;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.TextComponent;
@@ -61,6 +62,13 @@ public class BungeePlatform implements Platform {
 
     void shutdown() {
         commandThread.shutdown();
+    }
+
+    @Override
+    public List<OnlinePlayer> onlinePlayerList() {
+        List<OnlinePlayer> list = new ArrayList<>();
+        for (ProxiedPlayer p : proxy().getPlayers()) list.add(new OnlinePlayer(p.getUniqueId(), p.getName()));
+        return list;
     }
 
     @Override

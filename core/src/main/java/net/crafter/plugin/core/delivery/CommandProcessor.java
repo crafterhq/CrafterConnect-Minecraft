@@ -28,7 +28,18 @@ public final class CommandProcessor {
     /** Writes the ACK/NACK to the connection; false if not connected */
     public interface Sender {
         boolean send(CommandStore.Outgoing outgoing);
+
+        /**
+         * Batched transports (protocol 3, HTTP fallback): results stay in the store's outbox until the backend confirms
+         * them; {@link #outboxChanged()} schedules a batched send instead of {@link #send} per entry.
+         */
+        default boolean batched() { return false; }
+
+        default void outboxChanged() {}
     }
+
+    /** Standard nack reason for bridge connector actions (#412), which this plugin does not implement */
+    public static final String REASON_CONNECTOR_UNSUPPORTED = "connector_unsupported";
 
     private final CommandStore store;
     private final CommandExecutor executor;
@@ -157,10 +168,30 @@ public final class CommandProcessor {
         return name != null && name.contains(" ") && executor.isPlayerOnline(name.replace(' ', '_'));
     }
 
+    /**
+     * Rejects a command without running it (for example a bridge connector action). A command that already ran or was
+     * rejected keeps its first result.
+     */
+    public void reject(String commandId, String reason) {
+        if (commandId == null) return;
+        if (store.isRunning(commandId)) return;
+        if (store.isProcessed(commandId)) {
+            reply(store.resultOf(commandId));
+            return;
+        }
+        if (store.beginRun(commandId)) store.finishRun(commandId, CommandStore.Outgoing.nack(commandId, reason));
+        flush();
+    }
+
     private void reply(CommandStore.Outgoing outgoing) {
         if (outgoing.commandId == null) return;
         // Without a connection it goes to the outbox and is sent once connected
         Sender s = sender;
+        if (s != null && s.batched()) {
+            store.addOutgoing(outgoing);
+            s.outboxChanged();
+            return;
+        }
         if (s == null || !s.send(outgoing)) store.addOutgoing(outgoing);
     }
 
@@ -168,6 +199,10 @@ public final class CommandProcessor {
     public synchronized void flush() {
         Sender s = sender;
         if (s == null) return;
+        if (s.batched()) {
+            s.outboxChanged();
+            return;
+        }
         List<CommandStore.Outgoing> sent = new ArrayList<>();
         for (CommandStore.Outgoing o : store.outgoing()) {
             if (!s.send(o)) break;

@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.1.0
+
+First public 2.x release (it includes the 2.0.0 changes below).
+
+- **WebSocket protocol 3** (Crafter's game-agnostic protocol): the plugin connects to
+  `/website/plugin/wss?protocol=3` with the server token in the `Authorization` header only, sends `hello` and waits
+  for `welcome`. Capabilities: `players`, `player_online`, `server_status`, `store`, `player_stats` (Paper/Spigot with
+  playtime on) and `console` (off by default, `console.enabled`).
+- **Online-only delivery:** player joins, quits and a full `players.snapshot` after every connect tell Crafter who is
+  online, so commands for offline players stay queued at Crafter and arrive when the player joins.
+- **Batched acknowledgements:** results ready within 250 ms go in one `ack` message (up to 100 + 100). They leave
+  `data/commands.json` only after Crafter confirms them and are resent in the next `hello` after a disconnect.
+- **Never runs a command twice:** redelivered and replayed commands are checked against the persisted journal and the
+  commands running right now, and only acknowledged again.
+- **Requests from the dashboard:** is a player online, online player list, server status (players, version, TPS,
+  uptime) and, when enabled, a live console with the command output.
+- **Reconnects follow every close code:** jittered backoff (1 s doubling to 60 s), 5 min when the store is unavailable,
+  at least 60 s when another server uses the same token (with a warning), and a full stop when the token is revoked.
+  A silent connection is reset after 75 s.
+- **HTTP fallback:** after 3 failed WebSocket handshakes (proxy or firewall without WebSocket support) the plugin
+  long-polls over HTTPS and tries the WebSocket again every 5 minutes, without losing or repeating commands.
+- **Older Crafter versions:** when Crafter answers in protocol 2 (or closes with `4004`) the plugin uses the 2.0
+  protocol and tries protocol 3 again after 30 minutes. `protocol: 2` in `config.yml` forces the 2.0 protocol.
+- `/crafter status` shows the transport (WebSocket protocol 3, HTTP, or protocol 2).
+- In-game store, chest, PlaceholderAPI placeholders, playtime and Velocity/BungeeCord work over every transport.
+
 ## 2.0.0
 
 - **Setup with a connection code:** `/crafter connect <code>`. No website ID, secret or server ID to copy. The
