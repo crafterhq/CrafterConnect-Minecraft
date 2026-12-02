@@ -18,8 +18,29 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      # Her zaman temiz derleme: bayat target/ içeriği jar'a karışmaz
-      - run: mvn -B clean package
+      # Always a clean build so stale target/ files never end up in a jar; verify runs the unit tests
+      - run: mvn -B clean verify
+      - name: Test summary
+        if: always()
+        run: |
+          total=0; failed=0; errors=0; skipped=0
+          for f in */target/surefire-reports/TEST-*.xml; do
+            [ -f "$f" ] || continue
+            line=$(grep -o '<testsuite [^>]*>' "$f" | head -1)
+            t=$(echo "$line" | sed -n 's/.* tests="\([0-9]*\)".*/\1/p')
+            fl=$(echo "$line" | sed -n 's/.* failures="\([0-9]*\)".*/\1/p')
+            e=$(echo "$line" | sed -n 's/.* errors="\([0-9]*\)".*/\1/p')
+            s=$(echo "$line" | sed -n 's/.* skipped="\([0-9]*\)".*/\1/p')
+            total=$((total + ${t:-0})); failed=$((failed + ${fl:-0})); errors=$((errors + ${e:-0})); skipped=$((skipped + ${s:-0}))
+          done
+          echo "Tests: $total, failures: $failed, errors: $errors, skipped: $skipped"
+          echo "### Tests: $total run, $failed failed, $errors errors, $skipped skipped" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: surefire-reports
+          path: '*/target/surefire-reports/'
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: crafter-connect-jars
@@ -27,4 +48,5 @@ jobs:
             spigot/target/crafter-connect-spigot-*.jar
             velocity/target/crafter-connect-velocity-*.jar
             bungee/target/crafter-connect-bungee-*.jar
+            !**/original-*.jar
           if-no-files-found: error

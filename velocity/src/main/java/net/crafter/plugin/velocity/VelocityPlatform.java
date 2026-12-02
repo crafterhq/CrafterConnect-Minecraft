@@ -5,6 +5,7 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import net.crafter.plugin.core.config.ConfigSource;
 import net.crafter.plugin.core.platform.CrafterLog;
 import net.crafter.plugin.core.platform.FloodgateBridge;
+import net.crafter.plugin.core.platform.OnlinePlayer;
 import net.crafter.plugin.core.platform.Platform;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.slf4j.Logger;
@@ -69,6 +70,13 @@ public class VelocityPlatform implements Platform {
 
     void shutdown() {
         commandThread.shutdown();
+    }
+
+    @Override
+    public List<OnlinePlayer> onlinePlayerList() {
+        List<OnlinePlayer> list = new ArrayList<>();
+        for (Player p : server.getAllPlayers()) list.add(new OnlinePlayer(p.getUniqueId(), p.getUsername()));
+        return list;
     }
 
     @Override

@@ -12,15 +12,17 @@ CrafterConnect identifies players and acts on their behalf directly by the **use
 
 ---
 
-## 🚀 Installation and Usage (2.0)
+## 🚀 Installation and Usage (2.1)
 
 ### 1. Install the plugin
 
 | Platform | File | Folder |
 | :-- | :-- | :-- |
-| Paper / Spigot / Folia (1.18+) | `crafter-connect-spigot-2.0.0.jar` | the server's `plugins/` folder |
-| Velocity | `crafter-connect-velocity-2.0.0.jar` | the proxy's `plugins/` folder |
-| BungeeCord / Waterfall | `crafter-connect-bungee-2.0.0.jar` | the proxy's `plugins/` folder |
+| Paper / Spigot / Folia (1.18+) | `crafter-connect-spigot-2.1.0.jar` | the server's `plugins/` folder |
+| Velocity | `crafter-connect-velocity-2.1.0.jar` | the proxy's `plugins/` folder |
+| BungeeCord / Waterfall | `crafter-connect-bungee-2.1.0.jar` | the proxy's `plugins/` folder |
+
+Download the jars from [GitHub Releases](https://github.com/Crafter-CMS/CrafterConnect/releases). Java 17 or newer.
 
 On a proxy, delivery commands run on the proxy console. For commands that must run on a backend server (e.g. `give`),
 install the Paper plugin on the backend servers as well; each install connects to Crafter as a separate server. If the
@@ -52,7 +54,10 @@ server-token: ""                 # written by /crafter connect; do not edit or s
 language: "tr"                   # tr or en
 allowed-command-prefixes: []     # if set, only commands starting with these prefixes run (e.g. ["lp user", "give"])
 report-players: true             # false on servers behind a proxy
+console:
+  enabled: false                 # true: the dashboard's live console may run console commands here (Paper/Spigot)
 debug-mode: false
+protocol: auto                   # auto (recommended) or 2 (always the 2.0 protocol)
 ```
 
 ### 4. Commands and permissions
@@ -61,7 +66,7 @@ debug-mode: false
 | :-- | :-- | :-- |
 | `/crafter connect <code>` | `crafter.admin` | Connects the server to Crafter with a connection code (also works from the console). |
 | `/crafter disconnect` | `crafter.admin` | Disconnects and removes the server token. |
-| `/crafter status` | `crafter.admin` | Connection, store, server ID, version and pending commands. |
+| `/crafter status` | `crafter.admin` | Connection, transport, store, server ID, version and pending commands. |
 | `/crafter reload` | `crafter.admin` | Reloads the config and language files and reconnects. |
 | `/crafter magaza [category]` | `crafter.shop` | In-game store (Paper/Spigot). |
 | `/crafter sandik` | `crafter.chest` | Chest of purchased items (Paper/Spigot). |
@@ -87,6 +92,25 @@ debug-mode: false
 - Commands run with console permissions on the main thread (on Folia, the global region scheduler).
 - **Bedrock (Geyser/Floodgate):** If Floodgate is installed, its prefix is read from it and reported to Crafter.
 
+### 6. Connection (protocol 3)
+
+- The plugin keeps one WebSocket open to Crafter (`wss://api.crafter.net.tr/website/plugin/wss?protocol=3`). The
+  server token is sent only in the `Authorization` header; logs show at most its first 8 characters (`cct_Ab12`).
+- **Two-way:** Crafter pushes delivery commands the moment an order is paid and can ask the server whether a player is
+  online, for the online player list and for the server status (players, version, TPS, uptime). With
+  `console.enabled: true` the store owner can also run console commands from the dashboard and see their output.
+- **Online-only:** joins, quits and a full player list after every connect tell Crafter who is online; commands for
+  offline players wait at Crafter and are pushed when the player joins.
+- **Acknowledgements** are batched, written to `data/commands.json` and removed only after Crafter confirms them. After
+  a disconnect they are resent first, so a command never runs twice.
+- **Reconnects** use a jittered backoff (1 s doubling up to 60 s) and the rules of each close code. A revoked token
+  stops the plugin until `/crafter connect` runs again. If another server uses the same token, a warning is logged.
+- **HTTP fallback:** if the WebSocket cannot be opened 3 times in a row (for example a proxy or firewall without
+  WebSocket support), the plugin long-polls Crafter over HTTPS and tries the WebSocket again every 5 minutes.
+- **Older Crafter versions** that only speak protocol 2 are detected automatically; the plugin then uses protocol 2 and
+  tries protocol 3 again every 30 minutes. `protocol: 2` forces protocol 2.
+- `/crafter status` shows the current transport: WebSocket (protocol 3), HTTP long-poll or WebSocket (protocol 2).
+
 ---
 
 ## 🔨 Building
@@ -98,7 +122,26 @@ mvn -B clean package
 ```
 
 Jars: `spigot/target/crafter-connect-spigot-<version>.jar`, `velocity/target/…`, `bungee/target/…`
-(do not use the `original-*.jar` files). The same command runs in GitHub Actions on every push and PR.
+(do not use the `original-*.jar` files). GitHub Actions runs `mvn -B clean verify` (build and unit tests) on every push
+and PR and attaches the jars to the run.
+
+### Releasing
+
+Releases are published by `.github/workflows/release.yml` when a version tag is pushed:
+
+1. Bump the version in every `pom.xml` (and `@Plugin(version = …)` in `CrafterVelocityPlugin`), add a
+   `## <version>` section to `CHANGELOG.md` and merge the PR into `main`.
+2. Tag the merge commit on `main` and push the tag:
+
+   ```bash
+   git checkout main && git pull
+   git tag -a v2.1.0 -m "CrafterConnect 2.1.0"
+   git push origin v2.1.0
+   ```
+
+3. The workflow checks that the tag matches the Maven version and is on `main`, runs `mvn -B clean verify` and creates
+   the GitHub release `v2.1.0` with the three jars and the `CHANGELOG.md` section as notes. The plugin's update check
+   reads the latest GitHub release.
 
 ---
 
@@ -142,13 +185,13 @@ The plugin is fully integrated with PlaceholderAPI (PAPI), so you can use data f
 ## 🛠️ Technical Design
 
 - **Asynchronous architecture:** All network work runs without burdening the main server thread (no TPS impact).
-- **Two-way communication:** The server does not only pull data from the backend; the backend also pushes packets to the server in real time.
+- **Two-way communication:** WebSocket protocol 3 carries pushes, acknowledgements, events and requests in both directions; HTTP long-poll and protocol 2 are automatic fallbacks.
 - **Maven modules:** `core` (shared logic), `spigot` (in-game UI), `velocity` and `bungee` (proxy support).
 
 **Build command:**
 
 ```bash
-mvn clean package
+mvn -B clean verify
 ```
 
 ---

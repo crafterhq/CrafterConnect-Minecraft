@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.reflect.TypeToken;
 import net.crafter.plugin.core.BuildInfo;
 import net.crafter.plugin.core.LanguageManager;
 import net.crafter.plugin.core.MarketManager;
@@ -33,7 +32,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
- * Crafter WebSocket connection (protocol 2, #37 section 3).
+ * Crafter WebSocket connection, protocol 2 (#37 section 3). Since 2.1 the plugin speaks protocol 3
+ * ({@link net.crafter.plugin.core.transport.ConnectorClient}); this client is used for legacy connections
+ * ({@code website-id} / {@code plugin-secret}), with {@code protocol: 2} in the config, and as the fallback for backends
+ * that do not support protocol 3.
  *
  * <ul>
  *   <li>With a token: {@code wss://api.crafter.net.tr/website/plugin/wss?protocol=2} + {@code Authorization: Bearer cct_…}.
@@ -45,7 +47,7 @@ import java.util.function.Supplier;
  *   invalid or the server was reconnected with another code.</li>
  * </ul>
  */
-public class CrafterWebSocketClient extends WebSocketClient {
+public class CrafterWebSocketClient extends WebSocketClient implements CrafterConnection {
 
     static final int HEARTBEAT_SECONDS = 30;
     /**
@@ -83,6 +85,7 @@ public class CrafterWebSocketClient extends WebSocketClient {
     private final CrafterLog log;
     private final Gson gson = new Gson();
     private final Backoff backoff;
+    private final StoreMessages store;
 
     private ScheduledExecutorService scheduler;
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -110,6 +113,7 @@ public class CrafterWebSocketClient extends WebSocketClient {
         this.listener = listener;
         this.log = platform.log();
         this.backoff = new Backoff(config.getReconnectDelaySeconds(), MAX_BACKOFF_SECONDS);
+        this.store = new StoreMessages(platform, playerManager, marketManager, statsManager, languageManager);
 
         // RFC 6455 Ping/Pong; the library's own check closes after 60 × 1.5 = 90 seconds without a pong
         setConnectionLostTimeout(DEAD_AFTER_SECONDS * 2 / 3);
@@ -117,7 +121,7 @@ public class CrafterWebSocketClient extends WebSocketClient {
     }
 
     static URI createURI(CrafterConfig config) {
-        String base = config.wsBase() + "/website/plugin/wss?protocol=" + BuildInfo.PROTOCOL_VERSION;
+        String base = config.wsBase() + "/website/plugin/wss?protocol=" + BuildInfo.PROTOCOL_V2;
         if (config.mode() == CrafterConfig.Mode.LEGACY) {
             base += "&website-id=" + enc(config.getWebsiteId())
                     + "&plugin-secret=" + enc(config.getPluginSecret())
@@ -327,7 +331,7 @@ public class CrafterWebSocketClient extends WebSocketClient {
         JsonObject data = new JsonObject();
         data.addProperty("platform", info.platform());
         data.addProperty("pluginVersion", info.pluginVersion());
-        data.addProperty("protocol", BuildInfo.PROTOCOL_VERSION);
+        data.addProperty("protocol", BuildInfo.PROTOCOL_V2);
         data.addProperty("transport", "ws");
         if (info.gameVersion() != null) data.addProperty("gameVersion", info.gameVersion());
         if (info.maxPlayers() > 0) data.addProperty("maxPlayers", info.maxPlayers());
@@ -539,64 +543,33 @@ public class CrafterWebSocketClient extends WebSocketClient {
     // --- Store messages ---
 
     private void handlePlayerInfo(CrafterMessage message) {
-        if (message.getPayload() == null) return;
-        PlayerData data = gson.fromJson(message.getPayload(), PlayerData.class);
-        playerManager.updatePlayer(data);
+        store.playerInfo(message.getPayload());
     }
 
     private void handleStatistics(CrafterMessage message) {
-        if (message.getData() == null) return;
-        StatisticsData stats = gson.fromJson(message.getData(), StatisticsData.class);
-        statsManager.updateStats(stats);
+        store.statistics(message.getData());
     }
 
     private void handleProductsList(CrafterMessage message) {
-        JsonObject payload = message.getPayload();
-        if (payload == null) return;
-        List<Product> products = gson.fromJson(payload.get("products"), new TypeToken<List<Product>>() {}.getType());
-        List<Category> categories = gson.fromJson(payload.get("categories"), new TypeToken<List<Category>>() {}.getType());
-        if (products == null) products = new ArrayList<>();
-        if (categories == null) categories = new ArrayList<>();
-        marketManager.updateMarket(products, categories);
-        log.debug("[CrafterConnect] Market updated: " + products.size() + " products, " + categories.size() + " categories.");
+        store.products(message.getPayload());
     }
 
     private void handlePurchaseResponse(CrafterMessage message) {
-        JsonObject payload = message.getPayload();
-        String username = str(payload, "username");
-        if (username == null) return;
-        boolean success = payload.has("success") && payload.get("success").getAsBoolean();
-        String msg = Objects.requireNonNullElse(str(payload, "message"), "");
-        if (success) {
-            // Chest and balance are refreshed after a purchase
-            getChest(username, null);
-            sendPlayerEvent("player_join", username, null, true);
-        }
-        platform.handlePurchaseResponse(username, success, msg);
+        store.purchase(message.getPayload(), this::refreshPlayer);
     }
 
     private void handleChestContent(CrafterMessage message) {
-        JsonObject payload = message.getPayload();
-        String username = str(payload, "username");
-        if (username == null) return;
-        List<ChestItem> items = gson.fromJson(payload.get("items"), new TypeToken<List<ChestItem>>() {}.getType());
-        marketManager.updatePlayerChest(username, items == null ? new ArrayList<>() : items);
+        store.chest(message.getPayload());
     }
 
     private void handleUseItemResponse(CrafterMessage message) {
-        JsonObject payload = message.getPayload();
-        String username = str(payload, "username");
-        if (username == null) return;
-        boolean success = payload.has("success") && payload.get("success").getAsBoolean();
-        String msg = Objects.requireNonNullElse(str(payload, "message"), "");
-        LanguageManager lang = languageManager.get();
-        if (success) {
-            getChest(username, null);
-            sendPlayerEvent("player_join", username, null, true);
-            platform.sendMessage(username, lang.getMessage("prefix") + lang.getMessage("item_used_success", msg));
-        } else {
-            platform.sendMessage(username, lang.getMessage("prefix") + lang.getMessage("item_used_error", msg));
-        }
+        store.useItem(message.getPayload(), this::refreshPlayer);
+    }
+
+    /** Chest and balance are refreshed after a purchase or a used chest item */
+    private void refreshPlayer(String username) {
+        getChest(username, null);
+        sendPlayerEvent("player_join", username, null, true);
     }
 
     private static String str(JsonObject obj, String key) {
@@ -604,16 +577,24 @@ public class CrafterWebSocketClient extends WebSocketClient {
         return obj.get(key).getAsString();
     }
 
+    @Override
     public boolean isConnected() {
         return isOpen() && authenticated.get();
     }
 
     /** Last error code (server_token_invalid, LICENSE_ERROR …), null if none */
+    @Override
     public String lastError() {
         return lastError;
     }
 
+    @Override
     public boolean isStopped() {
         return stopReconnecting;
+    }
+
+    @Override
+    public String transport() {
+        return stopReconnecting ? "stopped" : "websocket-v2";
     }
 }

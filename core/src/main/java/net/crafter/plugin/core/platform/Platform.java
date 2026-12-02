@@ -69,6 +69,25 @@ public interface Platform extends CommandExecutor {
      */
     default AfkSource afkSource(String mode, long idleThresholdMs) { return null; }
 
+    // --- Protocol 3 (#697) ---
+
+    /** Players online right now (may be called from any thread) */
+    default List<OnlinePlayer> onlinePlayerList() { return List.of(); }
+
+    /**
+     * Whether {@link #executeConsole} captures command output (the {@code console} capability; Paper/Spigot only).
+     */
+    default boolean supportsConsoleCapture() { return false; }
+
+    /**
+     * Runs a console command for the store owner's live console and hands its output lines to {@code done} (from any
+     * thread); {@code null} when it could not run. Never a delivery: no queue, no journal.
+     */
+    default void executeConsole(String command, Consumer<List<String>> done) { done.accept(null); }
+
+    /** Optional {@code server.status} fields: {@code tps}, {@code uptimeSeconds}, {@code map} */
+    default Map<String, Object> statusDetails() { return Map.of(); }
+
     /** Floodgate (varsa) */
     default FloodgateBridge floodgate() { return null; }
 
