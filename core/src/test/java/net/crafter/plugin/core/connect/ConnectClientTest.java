@@ -37,7 +37,7 @@ class ConnectClientTest {
         assertEquals("minecraft", body.get("game").getAsString());
         assertEquals("paper", body.get("platform").getAsString());
         assertEquals("2.0.0", body.get("pluginVersion").getAsString());
-        assertEquals(2, body.get("protocol").getAsInt());
+        assertEquals(3, body.get("protocol").getAsInt());
         assertEquals("ws", body.get("transport").getAsString());
         assertEquals("1.21.4", body.getAsJsonObject("server").get("gameVersion").getAsString());
         assertEquals(100, body.getAsJsonObject("server").get("maxPlayers").getAsInt());

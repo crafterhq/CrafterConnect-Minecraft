@@ -21,6 +21,9 @@ import net.crafter.plugin.core.playtime.AfkSource;
 import net.crafter.plugin.core.playtime.PlayerSnapshot;
 import net.crafter.plugin.core.playtime.PlaytimeReporter;
 import net.crafter.plugin.core.playtime.PlaytimeStore;
+import net.crafter.plugin.core.transport.ConnectorClient;
+import net.crafter.plugin.core.transport.Timings;
+import net.crafter.plugin.core.websocket.CrafterConnection;
 import net.crafter.plugin.core.websocket.CrafterWebSocketClient;
 
 import java.io.IOException;
@@ -56,8 +59,10 @@ public class CrafterConnectService {
 
     private volatile CrafterConfig config = new CrafterConfig();
     private volatile LanguageManager lang = new LanguageManager("tr");
-    private volatile CrafterWebSocketClient wsClient;
+    private volatile CrafterConnection wsClient;
     private volatile CrafterWebSocketClient.AuthInfo auth;
+    /** The connection dropped since the last authentication */
+    private volatile boolean reconnected;
     private volatile String minVersion;
     private volatile UpdateCheckResult updateResult;
     private volatile ConnectionInfo connectionInfo;
@@ -75,6 +80,8 @@ public class CrafterConnectService {
     /** Scheduler unit: the "minutes" in the config (tests shorten it) */
     long playtimeMinuteMs = 60_000;
     long afkPollMs = AFK_POLL_SECONDS * 1000;
+    /** Protocol 3 transport timers (tests shorten them) */
+    Timings timings = Timings.defaults();
 
     /** data/connection.json: non-secret connection info (store name, server id) */
     static final class ConnectionInfo {
@@ -219,7 +226,7 @@ public class CrafterConnectService {
 
     private void flushPlaytime() {
         PlaytimeReporter r = playtime;
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (r == null || c == null) return;
         r.flush(senderOf(c));
     }
@@ -255,36 +262,52 @@ public class CrafterConnectService {
             case TOKEN -> { }
         }
         if (!config.isConfigured()) return;
-        CrafterWebSocketClient client = new CrafterWebSocketClient(config, platform, processor, statsManager,
-                playerManager, marketManager, () -> lang, this::serverInfo, new CrafterWebSocketClient.Listener() {
-                    @Override public void onAuthenticated(CrafterWebSocketClient.AuthInfo info) {
-                        auth = info;
-                        checkMinVersionAsync(info.websiteId() != null ? info.websiteId() : config.getWebsiteId());
-                        PlaytimeReporter r = playtime;
-                        if (r != null) {
-                            r.onConnected();
-                            r.flush(senderOf(wsClient));
-                        }
-                    }
-                    @Override public void onPlayerStatsAck(List<String> keys) {
-                        PlaytimeReporter r = playtime;
-                        if (r != null) r.onAck(keys, senderOf(wsClient));
-                    }
-                    @Override public void onTokenRejected(String reason) {
-                        console("console_token_rejected");
-                    }
-                });
+        CrafterWebSocketClient.Listener listener = new CrafterWebSocketClient.Listener() {
+            @Override public void onAuthenticated(CrafterWebSocketClient.AuthInfo info) {
+                boolean first = auth == null || reconnected;
+                reconnected = false;
+                auth = info;
+                if (!first) return; // settings update or transport switch: no new version check or playtime reset
+                checkMinVersionAsync(info.websiteId() != null ? info.websiteId() : websiteIdHint());
+                PlaytimeReporter r = playtime;
+                if (r != null) {
+                    r.onConnected();
+                    r.flush(senderOf(wsClient));
+                }
+            }
+            @Override public void onDisconnected() {
+                // auth is kept: queued commands that run on join while disconnected still get the dashboard prefixes
+                reconnected = true;
+            }
+            @Override public void onPlayerStatsAck(List<String> keys) {
+                PlaytimeReporter r = playtime;
+                if (r != null) r.onAck(keys, senderOf(wsClient));
+            }
+            @Override public void onTokenRejected(String reason) {
+                console("console_token_rejected");
+            }
+        };
+        CrafterConnection client = config.useProtocol3()
+                ? new ConnectorClient(config, platform, processor, statsManager, playerManager, marketManager,
+                        () -> lang, this::serverInfo, this::identityOf, http, listener, timings)
+                : new CrafterWebSocketClient(config, platform, processor, statsManager,
+                        playerManager, marketManager, () -> lang, this::serverInfo, listener);
         wsClient = client;
         client.start();
     }
 
+    private String websiteIdHint() {
+        ConnectionInfo info = connectionInfo;
+        return info != null && info.websiteId != null ? info.websiteId : config.getWebsiteId();
+    }
+
     /** Sender that rejects every send when there is no connection */
-    private PlaytimeReporter.Sender senderOf(CrafterWebSocketClient c) {
+    private PlaytimeReporter.Sender senderOf(CrafterConnection c) {
         return c == null ? data -> false : c::sendPlayerStats;
     }
 
     private void stopClient() {
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         wsClient = null;
         auth = null;
         if (c != null) c.shutdown();
@@ -370,7 +393,7 @@ public class CrafterConnectService {
         List<String> lines = new ArrayList<>();
         String p = lang.getMessage("prefix");
         lines.add(p + lang.getMessage("status_title"));
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         String state;
         if (!config.isConfigured()) state = lang.getMessage("status_not_configured");
         else if (c != null && c.isConnected()) state = lang.getMessage("status_connected");
@@ -378,6 +401,10 @@ public class CrafterConnectService {
         else state = lang.getMessage("status_disconnected");
         lines.add(p + lang.getMessage("status_info_line", state));
         lines.add(p + lang.getMessage("status_mode_line", lang.getMessage("status_mode_" + config.mode().name().toLowerCase())));
+        if (c != null) {
+            String key = "status_transport_" + c.transport().replace('-', '_');
+            lines.add(p + lang.getMessage("status_transport_line", lang.has(key) ? lang.getMessage(key) : c.transport()));
+        }
         ConnectionInfo info = connectionInfo;
         CrafterWebSocketClient.AuthInfo a = auth;
         String serverId = a != null && a.serverId() != null ? a.serverId()
@@ -406,13 +433,13 @@ public class CrafterConnectService {
         PlayerIdentity identity = identityOf(username, uuid);
         // The queue is processed even without a connection; ACKs wait in the outbox
         if (processor != null) processor.onPlayerJoin(username, uuid);
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (c != null) c.onPlayerJoin(username, identity);
     }
 
     public void onPlayerQuit(String username, UUID uuid) {
         playerManager.removePlayer(username);
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (c != null) c.onPlayerQuit(username, identityOf(username, uuid));
     }
 
@@ -423,22 +450,22 @@ public class CrafterConnectService {
     }
 
     public void getProducts() {
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (c != null) c.getProducts();
     }
 
     public void purchaseProduct(String username, UUID uuid, String productId) {
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (c != null) c.purchaseProduct(username, identityOf(username, uuid), productId);
     }
 
     public void getChest(String username, UUID uuid) {
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (c != null) c.getChest(username, identityOf(username, uuid));
     }
 
     public void useChestItem(String username, UUID uuid, String chestItemId) {
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         if (c != null) c.useChestItem(username, identityOf(username, uuid), chestItemId);
     }
 
@@ -530,7 +557,7 @@ public class CrafterConnectService {
     public PlayerManager playerManager() { return playerManager; }
     public MarketManager marketManager() { return marketManager; }
     public boolean isConnected() {
-        CrafterWebSocketClient c = wsClient;
+        CrafterConnection c = wsClient;
         return c != null && c.isConnected();
     }
     public UpdateCheckResult updateResult() { return updateResult; }

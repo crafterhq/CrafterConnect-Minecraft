@@ -44,6 +44,12 @@ public class CrafterConfig {
     private String afkSource = "auto";
     private int afkMinutes = 5;
     private boolean playtimeImportHistory = false;
+    private String protocol = PROTOCOL_AUTO;
+    private boolean consoleEnabled = false;
+
+    /** protocol: auto = WebSocket protocol 3 with HTTP and protocol 2 fallbacks; 2 = always protocol 2 */
+    public static final String PROTOCOL_AUTO = "auto";
+    public static final String PROTOCOL_2 = "2";
 
     /** Reads from config.yml; missing fields fall back to defaults */
     public static CrafterConfig from(ConfigSource src) {
@@ -67,6 +73,8 @@ public class CrafterConfig {
         cfg.setAfkSource(src.getString("playtime.afk-source", "auto"));
         cfg.setAfkMinutes(src.getInt("playtime.afk-minutes", 5));
         cfg.setPlaytimeImportHistory(src.getBoolean("playtime.import-history", false));
+        cfg.setProtocol(src.getString("protocol", PROTOCOL_AUTO));
+        cfg.setConsoleEnabled(src.getBoolean("console.enabled", false));
         return cfg;
     }
 
@@ -194,6 +202,24 @@ public class CrafterConfig {
 
     public boolean isPlaytimeImportHistory() { return playtimeImportHistory; }
     public void setPlaytimeImportHistory(boolean v) { this.playtimeImportHistory = v; }
+
+    // --- Transport (#697) ---
+
+    /** auto | 2 */
+    public String getProtocol() { return protocol; }
+    public void setProtocol(String protocol) {
+        String v = protocol == null ? "" : protocol.trim().toLowerCase(Locale.ROOT);
+        this.protocol = PROTOCOL_2.equals(v) ? PROTOCOL_2 : PROTOCOL_AUTO;
+    }
+
+    /** Whether protocol 3 is used: server token and {@code protocol: auto} (legacy connections stay on protocol 2) */
+    public boolean useProtocol3() {
+        return mode() == Mode.TOKEN && PROTOCOL_AUTO.equals(protocol);
+    }
+
+    /** Live console from the dashboard ({@code console.exec}); off by default */
+    public boolean isConsoleEnabled() { return consoleEnabled; }
+    public void setConsoleEnabled(boolean consoleEnabled) { this.consoleEnabled = consoleEnabled; }
 
     private static boolean isValidValue(String val, String defaultVal, String... legacyDefaults) {
         if (val == null) return false;
