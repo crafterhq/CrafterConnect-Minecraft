@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  */
 public class UpdateChecker {
 
-    public static final String DEFAULT_REPO = "Crafter-CMS/CrafterConnect";
+    public static final String DEFAULT_REPO = "crafterhq/CrafterConnect-Minecraft";
     public static final String RELEASES_URL = "https://github.com/" + DEFAULT_REPO + "/releases";
 
     private final String currentVersion;

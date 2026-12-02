@@ -20,7 +20,7 @@ public class UpdateCheckerTest {
     void newerReleaseIsOnlyANotice() {
         JsonObject json = new JsonObject();
         json.addProperty("tag_name", "v2.0.1");
-        json.addProperty("html_url", "https://github.com/Crafter-CMS/CrafterConnect/releases/tag/v2.0.1");
+        json.addProperty("html_url", "https://github.com/crafterhq/CrafterConnect-Minecraft/releases/tag/v2.0.1");
         UpdateCheckResult result = UpdateChecker.parseReleaseJson(json, "2.0.0");
         assertTrue(result.hasUpdate());
         assertEquals("v2.0.1", result.getLatestVersion());
