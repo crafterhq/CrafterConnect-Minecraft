@@ -22,7 +22,7 @@ CrafterConnect identifies players and acts on their behalf directly by the **use
 | Velocity | `crafter-connect-velocity-2.1.0.jar` | the proxy's `plugins/` folder |
 | BungeeCord / Waterfall | `crafter-connect-bungee-2.1.0.jar` | the proxy's `plugins/` folder |
 
-Download the jars from [GitHub Releases](https://github.com/Crafter-CMS/CrafterConnect/releases). Java 17 or newer.
+Download the jars from [GitHub Releases](https://github.com/crafterhq/CrafterConnect-Minecraft/releases). Java 17 or newer.
 
 On a proxy, delivery commands run on the proxy console. For commands that must run on a backend server (e.g. `give`),
 install the Paper plugin on the backend servers as well; each install connects to Crafter as a separate server. If the
