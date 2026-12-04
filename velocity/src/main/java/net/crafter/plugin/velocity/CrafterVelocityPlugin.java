@@ -24,7 +24,7 @@ import java.nio.file.Path;
 @Plugin(
         id = "crafter-connect",
         name = "CrafterConnect",
-        version = "2.1.0",
+        version = "2.1.1",
         description = "Crafter store delivery for Velocity",
         url = "https://crafter.net.tr",
         authors = {"Crafter"},
