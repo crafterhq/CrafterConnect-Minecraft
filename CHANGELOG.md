@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+- **Velocity fix:** 2.1.0 did not load on Velocity ("No implementation for Logger was bound") because SLF4J was
+  relocated inside the jar. The Velocity jar now uses the proxy's own SLF4J. Paper/Spigot and BungeeCord are unchanged.
+
 ## 2.1.0
 
 First public 2.x release (it includes the 2.0.0 changes below).
