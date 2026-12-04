@@ -34,6 +34,6 @@ public final class BuildInfo {
         } catch (Exception ignored) {
             // if the version cannot be read the default below is used
         }
-        return "2.1.0";
+        return "2.1.1";
     }
 }

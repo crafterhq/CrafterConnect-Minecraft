@@ -18,9 +18,9 @@ CrafterConnect identifies players and acts on their behalf directly by the **use
 
 | Platform | File | Folder |
 | :-- | :-- | :-- |
-| Paper / Spigot / Folia (1.18+) | `crafter-connect-spigot-2.1.0.jar` | the server's `plugins/` folder |
-| Velocity | `crafter-connect-velocity-2.1.0.jar` | the proxy's `plugins/` folder |
-| BungeeCord / Waterfall | `crafter-connect-bungee-2.1.0.jar` | the proxy's `plugins/` folder |
+| Paper / Spigot / Folia (1.18+) | `crafter-connect-spigot-2.1.1.jar` | the server's `plugins/` folder |
+| Velocity | `crafter-connect-velocity-2.1.1.jar` | the proxy's `plugins/` folder |
+| BungeeCord / Waterfall | `crafter-connect-bungee-2.1.1.jar` | the proxy's `plugins/` folder |
 
 Download the jars from [GitHub Releases](https://github.com/crafterhq/CrafterConnect-Minecraft/releases). Java 17 or newer.
 
@@ -135,12 +135,12 @@ Releases are published by `.github/workflows/release.yml` when a version tag is 
 
    ```bash
    git checkout main && git pull
-   git tag -a v2.1.0 -m "CrafterConnect 2.1.0"
-   git push origin v2.1.0
+   git tag -a v2.1.1 -m "CrafterConnect 2.1.1"
+   git push origin v2.1.1
    ```
 
 3. The workflow checks that the tag matches the Maven version and is on `main`, runs `mvn -B clean verify` and creates
-   the GitHub release `v2.1.0` with the three jars and the `CHANGELOG.md` section as notes. The plugin's update check
+   the GitHub release `v2.1.1` with the three jars and the `CHANGELOG.md` section as notes. The plugin's update check
    reads the latest GitHub release.
 
 ---
