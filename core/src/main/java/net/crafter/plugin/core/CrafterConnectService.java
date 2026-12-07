@@ -445,8 +445,9 @@ public class CrafterConnectService {
 
     public PlayerIdentity identityOf(String username, UUID uuid) {
         FloodgateBridge fg = floodgate;
-        boolean bedrock = fg != null && fg.isBedrock(uuid);
-        return new PlayerIdentity(bedrock ? PlayerIdentity.MINECRAFT_BEDROCK : PlayerIdentity.MINECRAFT_JAVA, username);
+        boolean bedrock = platform.nativeBedrock() || (fg != null && fg.isBedrock(uuid));
+        return new PlayerIdentity(bedrock ? PlayerIdentity.MINECRAFT_BEDROCK : PlayerIdentity.MINECRAFT_JAVA, username,
+                uuid == null ? null : platform.xuidOf(uuid));
     }
 
     public void getProducts() {

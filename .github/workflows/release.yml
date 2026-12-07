@@ -1,6 +1,6 @@
 name: release
 
-# Publishes a GitHub release with the Paper/Spigot, Velocity and BungeeCord jars when a version tag (vX.Y.Z) is
+# Publishes a GitHub release with the Paper/Spigot, Velocity, BungeeCord and Nukkit jars when a version tag (vX.Y.Z) is
 # pushed. The tag must point at a commit on main and match the Maven version. Nothing runs on branches or PRs.
 on:
   push:
@@ -59,6 +59,7 @@ jobs:
             "spigot/target/crafter-connect-spigot-$VERSION.jar" \
             "velocity/target/crafter-connect-velocity-$VERSION.jar" \
             "bungee/target/crafter-connect-bungee-$VERSION.jar" \
+            "nukkit/target/crafter-connect-nukkit-$VERSION.jar" \
             --title "CrafterConnect $VERSION" \
             --notes-file release-notes.md \
             --verify-tag

@@ -537,6 +537,7 @@ public class CrafterWebSocketClient extends WebSocketClient implements CrafterCo
         JsonObject obj = new JsonObject();
         obj.addProperty("type", id.getType());
         obj.addProperty("value", id.getValue());
+        if (id.getXuid() != null) obj.addProperty("xuid", id.getXuid());
         data.add("identity", obj);
     }
 

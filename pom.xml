@@ -6,17 +6,18 @@
 
     <groupId>net.crafter</groupId>
     <artifactId>crafter-connect-parent</artifactId>
-    <version>2.1.1</version>
+    <version>2.2.0</version>
     <packaging>pom</packaging>
 
     <name>CrafterConnect Parent</name>
-    <description>Crafter Minecraft delivery plugin (Paper/Spigot, Velocity, BungeeCord)</description>
+    <description>Crafter Minecraft delivery plugin (Paper/Spigot, Velocity, BungeeCord, Nukkit)</description>
 
     <modules>
         <module>core</module>
         <module>spigot</module>
         <module>velocity</module>
         <module>bungee</module>
+        <module>nukkit</module>
     </modules>
 
     <properties>

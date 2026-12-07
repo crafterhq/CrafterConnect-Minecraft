@@ -1,0 +1,23 @@
+name: CrafterConnect
+version: '${project.version}'
+main: net.crafter.plugin.nukkit.CrafterNukkitPlugin
+api: ["1.0.0"]
+description: Crafter store delivery, in-game shop and chest
+author: Crafter
+website: https://crafter.net.tr
+
+commands:
+  crafter:
+    description: CrafterConnect
+    usage: /crafter <connect|disconnect|status|reload|magaza|sandik>
+
+permissions:
+  crafter.admin:
+    description: CrafterConnect management (connect, disconnect, status, reload)
+    default: op
+  crafter.shop:
+    description: In-game store (/crafter magaza)
+    default: op
+  crafter.chest:
+    description: Chest (/crafter sandik)
+    default: op

@@ -500,6 +500,7 @@ public final class ConnectorClient implements CrafterConnection, WebSocketSessio
         JsonObject obj = new JsonObject();
         obj.addProperty("type", id.getType());
         obj.addProperty("value", id.getValue());
+        if (id.getXuid() != null) obj.addProperty("xuid", id.getXuid());
         ref.add("identity", obj);
         ref.addProperty("name", username);
         return ref;

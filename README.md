@@ -18,15 +18,40 @@ CrafterConnect identifies players and acts on their behalf directly by the **use
 
 | Platform | File | Folder |
 | :-- | :-- | :-- |
-| Paper / Spigot / Folia (1.18+) | `crafter-connect-spigot-2.1.1.jar` | the server's `plugins/` folder |
-| Velocity | `crafter-connect-velocity-2.1.1.jar` | the proxy's `plugins/` folder |
-| BungeeCord / Waterfall | `crafter-connect-bungee-2.1.1.jar` | the proxy's `plugins/` folder |
+| Paper / Spigot / Folia (1.18+) | `crafter-connect-spigot-2.2.0.jar` | the server's `plugins/` folder |
+| Velocity | `crafter-connect-velocity-2.2.0.jar` | the proxy's `plugins/` folder |
+| BungeeCord / Waterfall | `crafter-connect-bungee-2.2.0.jar` | the proxy's `plugins/` folder |
+| Nukkit (Cloudburst Nukkit / PowerNukkitX, Bedrock) | `crafter-connect-nukkit-2.2.0.jar` | the server's `plugins/` folder |
 
 Download the jars from [GitHub Releases](https://github.com/crafterhq/CrafterConnect-Minecraft/releases). Java 17 or newer.
 
 On a proxy, delivery commands run on the proxy console. For commands that must run on a backend server (e.g. `give`),
 install the Paper plugin on the backend servers as well; each install connects to Crafter as a separate server. If the
 proxy also runs the plugin, set `report-players: false` in the backend servers' `config.yml` (so players are not counted twice).
+
+### Nukkit (Bedrock)
+
+The `nukkit` module runs on **Cloudburst Nukkit** (built against `cn.nukkit:nukkit:1.0-SNAPSHOT`, plugin `api: ["1.0.0"]`)
+and uses the same connection, queue and security code as Paper/Spigot.
+
+- **Install:** put `crafter-connect-nukkit-<version>.jar` in `plugins/`, start the server, then run
+  `/crafter connect XXXX-XXXX` from the console. Config lives in `plugins/CrafterConnect/config.yml`, messages in
+  `plugins/CrafterConnect/lang/`; both have the same keys as on Paper/Spigot.
+- **Identity:** every Nukkit player is a Bedrock player and is reported as `minecraft_bedrock` with the player name
+  (spaces allowed, no Floodgate prefix needed) and the Xbox user id (`xuid`) when the player signed in with Xbox Live.
+  Delivery commands use `%player%` (and the backend fills `%username%`, `%xuid%`); a name with spaces is passed as one
+  double-quoted argument, which Nukkit's command parser understands.
+- **Store and chest:** `/crafter magaza [category]` and `/crafter sandik` open Bedrock forms (Nukkit has no inventory GUI
+  for plugins). Permissions `crafter.shop` and `crafter.chest` as on Paper/Spigot.
+- **Not supported yet:** playtime and AFK reporting, the dashboard live console (`console.enabled`, no output capture),
+  PlaceholderAPI, tab completion.
+- **PowerNukkitX:** the plugin only uses the stable parts of the API (events, scheduler, commands, `Config`, simple
+  forms) and resolves the logger methods at runtime. PowerNukkitX 1.x should load it as is. PowerNukkitX 2.x changed
+  forms (`FormWindowSimple` handlers) and the plugin logger (SLF4J); form display may need adjusting there. Because
+  the module compiles against Cloudburst Nukkit, it is tested on Cloudburst Nukkit only.
+- **Proxies:** Nukkit servers behind a Bedrock proxy connect as separate servers; set `report-players: false` where a
+  proxy plugin also reports them.
+- The platform id sent to Crafter is `nukkit`.
 
 ### 2. Connect
 
@@ -121,7 +146,7 @@ Always produce release jars with a clean build (so stale `target/` files do not 
 mvn -B clean package
 ```
 
-Jars: `spigot/target/crafter-connect-spigot-<version>.jar`, `velocity/target/…`, `bungee/target/…`
+Jars: `spigot/target/crafter-connect-spigot-<version>.jar`, `velocity/target/…`, `bungee/target/…`, `nukkit/target/…`
 (do not use the `original-*.jar` files). GitHub Actions runs `mvn -B clean verify` (build and unit tests) on every push
 and PR and attaches the jars to the run.
 
@@ -135,12 +160,12 @@ Releases are published by `.github/workflows/release.yml` when a version tag is 
 
    ```bash
    git checkout main && git pull
-   git tag -a v2.1.1 -m "CrafterConnect 2.1.1"
-   git push origin v2.1.1
+   git tag -a v2.2.0 -m "CrafterConnect 2.2.0"
+   git push origin v2.2.0
    ```
 
 3. The workflow checks that the tag matches the Maven version and is on `main`, runs `mvn -B clean verify` and creates
-   the GitHub release `v2.1.1` with the three jars and the `CHANGELOG.md` section as notes. The plugin's update check
+   the GitHub release `v2.2.0` with the four jars and the `CHANGELOG.md` section as notes. The plugin's update check
    reads the latest GitHub release.
 
 ---
@@ -186,7 +211,7 @@ The plugin is fully integrated with PlaceholderAPI (PAPI), so you can use data f
 
 - **Asynchronous architecture:** All network work runs without burdening the main server thread (no TPS impact).
 - **Two-way communication:** WebSocket protocol 3 carries pushes, acknowledgements, events and requests in both directions; HTTP long-poll and protocol 2 are automatic fallbacks.
-- **Maven modules:** `core` (shared logic), `spigot` (in-game UI), `velocity` and `bungee` (proxy support).
+- **Maven modules:** `core` (shared logic), `spigot` (in-game UI), `velocity` and `bungee` (proxy support), `nukkit` (Bedrock servers).
 
 **Build command:**
 
