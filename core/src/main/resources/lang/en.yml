@@ -48,6 +48,7 @@ messages:
   gui_product_price: "§fPrice: §a{0} Balance"
   gui_product_buy: "§eClick to buy!"
   gui_chest_status: "§7Status: §f{0}"
+  gui_chest_empty: "§7Your chest is empty."
   gui_chest_claim: "§eClick to claim!"
   gui_chest_status_used: "Used"
   gui_chest_status_pending: "Pending"

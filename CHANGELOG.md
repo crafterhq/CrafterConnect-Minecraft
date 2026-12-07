@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0
+
+- **New: Nukkit (Bedrock) module** `crafter-connect-nukkit-<version>.jar` for Cloudburst Nukkit (`1.0-SNAPSHOT`) and,
+  source-compatible where the API allows, PowerNukkitX. Same core as Paper/Spigot: `/crafter connect <code>`,
+  `disconnect`, `status`, `reload` (permission `crafter.admin`), WebSocket protocol 3 with HTTP and protocol 2
+  fallbacks, persistent command queue with acknowledgements, online-only delivery, player join/quit events, online
+  player list and server status, the same `config.yml` and language files.
+- Players on Nukkit are reported as `minecraft_bedrock` with the Nukkit player name, and the identity now carries an
+  optional `xuid` (Xbox user id from the login chain). Java platforms are unchanged: no `xuid` field is sent.
+- In-game store and chest (`/crafter magaza`, `/crafter sandik`) use Bedrock forms instead of inventory menus.
+- Core: `Platform.nativeBedrock()` and `Platform.xuidOf(UUID)` (both default to the old behaviour);
+  `PlayerIdentity` gained an optional `xuid`; new `gui_chest_empty` message.
+- Not on Nukkit yet: playtime/AFK reporting, the dashboard live console (`console.enabled`), PlaceholderAPI and tab completion.
+
 ## 2.1.1
 
 - **Velocity fix:** 2.1.0 did not load on Velocity ("No implementation for Logger was bound") because SLF4J was

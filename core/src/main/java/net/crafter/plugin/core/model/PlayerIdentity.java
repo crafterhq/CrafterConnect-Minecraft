@@ -13,8 +13,16 @@ public class PlayerIdentity {
 
     private String type;
     private String value;
+    /** Optional Xbox user id (Bedrock platforms such as Nukkit); null/absent on Java platforms */
+    private String xuid;
 
     public PlayerIdentity() {}
+
+    public PlayerIdentity(String type, String value, String xuid) {
+        this.type = type;
+        this.value = value;
+        this.xuid = xuid == null || xuid.isBlank() ? null : xuid;
+    }
 
     public PlayerIdentity(String type, String value) {
         this.type = type;
@@ -23,6 +31,7 @@ public class PlayerIdentity {
 
     public String getType() { return type; }
     public String getValue() { return value; }
+    public String getXuid() { return xuid; }
 
     @Override
     public String toString() {

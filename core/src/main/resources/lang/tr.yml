@@ -48,6 +48,7 @@ messages:
   gui_product_price: "§fFiyat: §a{0} Bakiye"
   gui_product_buy: "§eSatın almak için tıkla!"
   gui_chest_status: "§7Durum: §f{0}"
+  gui_chest_empty: "§7Sandığın boş."
   gui_chest_claim: "§eTeslim almak için tıkla!"
   gui_chest_status_used: "Kullanıldı"
   gui_chest_status_pending: "Bekliyor"

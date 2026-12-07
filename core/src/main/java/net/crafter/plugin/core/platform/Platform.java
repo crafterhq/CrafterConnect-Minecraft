@@ -88,6 +88,15 @@ public interface Platform extends CommandExecutor {
     /** Optional {@code server.status} fields: {@code tps}, {@code uptimeSeconds}, {@code map} */
     default Map<String, Object> statusDetails() { return Map.of(); }
 
+    /**
+     * True when every player on this platform is a Bedrock player (Nukkit): identities are then reported as
+     * {@code minecraft_bedrock} without needing Floodgate.
+     */
+    default boolean nativeBedrock() { return false; }
+
+    /** Xbox user id of an online player (Bedrock platforms), null if unknown. May be called from any thread. */
+    default String xuidOf(UUID uuid) { return null; }
+
     /** Floodgate (varsa) */
     default FloodgateBridge floodgate() { return null; }
 

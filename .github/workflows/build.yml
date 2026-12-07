@@ -48,5 +48,6 @@ jobs:
             spigot/target/crafter-connect-spigot-*.jar
             velocity/target/crafter-connect-velocity-*.jar
             bungee/target/crafter-connect-bungee-*.jar
+            nukkit/target/crafter-connect-nukkit-*.jar
             !**/original-*.jar
           if-no-files-found: error
