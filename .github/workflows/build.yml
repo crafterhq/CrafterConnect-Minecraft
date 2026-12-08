@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
       # Always a clean build so stale target/ files never end up in a jar; verify runs the unit tests
       - run: mvn -B clean verify
@@ -49,5 +49,6 @@ jobs:
             velocity/target/crafter-connect-velocity-*.jar
             bungee/target/crafter-connect-bungee-*.jar
             nukkit/target/crafter-connect-nukkit-*.jar
+            pnx/target/crafter-connect-pnx-*.jar
             !**/original-*.jar
           if-no-files-found: error
