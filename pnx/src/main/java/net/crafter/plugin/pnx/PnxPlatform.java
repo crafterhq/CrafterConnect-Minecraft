@@ -95,7 +95,7 @@ public class PnxPlatform implements Platform {
             return;
         }
         player.sendMessage(lang.getMessage("prefix") + lang.getMessage("purchase_success", message));
-        player.sendMessage(lang.getMessage("prefix") + lang.getMessage("click_to_view_chest") + "/crafter sandik");
+        player.sendMessage(lang.getMessage("prefix") + lang.getMessage("click_to_view_chest") + "/crafter chest");
     }
 
     @Override

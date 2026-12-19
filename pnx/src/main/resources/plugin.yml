@@ -4,20 +4,20 @@ main: net.crafter.plugin.pnx.CrafterPnxPlugin
 api: ["3.0.0"]
 description: Crafter store delivery, in-game shop and chest
 author: Crafter
-website: https://crafter.net.tr
+website: https://crafter.so
 
 commands:
   crafter:
     description: CrafterConnect
-    usage: /crafter <connect|disconnect|status|reload|magaza|sandik>
+    usage: /crafter <connect|disconnect|status|reload|shop|chest>
 
 permissions:
   crafter.admin:
     description: CrafterConnect management (connect, disconnect, status, reload)
     default: op
   crafter.shop:
-    description: In-game store (/crafter magaza)
+    description: In-game store (/crafter shop)
     default: op
   crafter.chest:
-    description: Chest (/crafter sandik)
+    description: Chest (/crafter chest)
     default: op
