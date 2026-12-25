@@ -1,6 +1,6 @@
 # CrafterConnect
 
-CrafterConnect is a high-performance, real-time delivery, store and chest integration plugin for game servers that run on the **crafter.net.tr** platform.
+CrafterConnect is a high-performance, real-time delivery, store and chest integration plugin for game servers that run on the **crafter.so** platform.
 
 ## ⚠️ Important Security Notice (Critical)
 
