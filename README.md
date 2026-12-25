@@ -55,7 +55,7 @@ Both use the same connection, queue and security code as Paper/Spigot.
   (spaces allowed, no Floodgate prefix needed) and the Xbox user id (`xuid`) when the player signed in with Xbox Live.
   Delivery commands use `%player%` (and the backend fills `%username%`, `%xuid%`); a name with spaces is passed as one
   double-quoted argument, which the Nukkit command parser understands.
-- **Store and chest:** `/crafter magaza [category]` and `/crafter sandik` open Bedrock forms (there is no inventory GUI
+- **Store and chest:** `/crafter shop [category]` and `/crafter chest` open Bedrock forms (there is no inventory GUI
   for plugins). Permissions `crafter.shop` and `crafter.chest` as on Paper/Spigot.
 - **Not supported yet:** playtime and AFK reporting, the dashboard live console (`console.enabled`, no output capture),
   PlaceholderAPI, tab completion.
@@ -101,8 +101,8 @@ protocol: auto                   # auto (recommended) or 2 (always the 2.0 proto
 | `/crafter disconnect` | `crafter.admin` | Disconnects and removes the server token. |
 | `/crafter status` | `crafter.admin` | Connection, transport, store, server ID, version and pending commands. |
 | `/crafter reload` | `crafter.admin` | Reloads the config and language files and reconnects. |
-| `/crafter magaza [category]` | `crafter.shop` | In-game store (Paper/Spigot). |
-| `/crafter sandik` | `crafter.chest` | Chest of purchased items (Paper/Spigot). |
+| `/crafter shop [category]` | `crafter.shop` | In-game store (Paper/Spigot). Turkish alias: `magaza`. |
+| `/crafter chest` | `crafter.chest` | Chest of purchased items (Paper/Spigot). Turkish alias: `sandik`. |
 
 > [!NOTE]
 > To give these permissions to all players by default, add `crafter.shop` and `crafter.chest` to the `default` group with a plugin such as LuckPerms.
@@ -182,7 +182,7 @@ Releases are published by `.github/workflows/release.yml` when a version tag is 
 
 - **Real-time delivery:** Purchases reach the server instantly, without a page refresh.
 - **Advanced GUI:** A dynamically laid out, categorized and polished store menu.
-- **Chest system:** Items bought on the website are kept safely on the server; players claim them any time with `/sandik`.
+- **Chest system:** Items bought on the website are kept safely on the server; players claim them any time with `/crafter chest`.
 - **100% localization:** All messages, button names and placeholder outputs can be edited in `lang/tr.yml` or `lang/en.yml`.
 
 ---

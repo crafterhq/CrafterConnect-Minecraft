@@ -181,7 +181,7 @@ public class CrafterSpigotPlugin extends JavaPlugin implements Listener {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        return AdminCommand.complete(args, sender.hasPermission(AdminCommand.PERMISSION), List.of("magaza", "sandik"));
+        return AdminCommand.complete(args, sender.hasPermission(AdminCommand.PERMISSION), List.of("shop", "chest"));
     }
 
     private void onMarketUpdate() {

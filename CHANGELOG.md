@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.2
+
+- In-game store and chest commands are now shown in English everywhere: `/crafter shop [category]` and
+  `/crafter chest` (usage text, tab completion, the clickable "view chest" message and plugin.yml). The Turkish
+  names `magaza` and `sandik` keep working as aliases, so existing setups and muscle memory are unaffected.
+- plugin.yml website points to https://crafter.so.
+
 ## 2.2.1
 
 - **Fix: PowerNukkitX 3.x did not load the plugin** ("The major version is not compatible"). PowerNukkitX 3 renamed

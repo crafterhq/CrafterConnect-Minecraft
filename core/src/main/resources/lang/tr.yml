@@ -2,7 +2,7 @@
 
 messages:
   prefix: "§6[Crafter] "
-  usage: "§fKullanım: /crafter <connect|disconnect|status|reload|magaza|sandik>"
+  usage: "§fKullanım: /crafter <connect|disconnect|status|reload|shop|chest>"
   usage_proxy: "§fKullanım: /crafter <connect|disconnect|status|reload>"
   no_permission: "§cBu komutu kullanmak için yetkiniz yok!"
   reloaded: "§aEklenti başarıyla yenilendi!"

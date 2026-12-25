@@ -20,7 +20,7 @@ final class SpigotMessages {
         player.sendMessage(lang.getMessage("prefix") + lang.getMessage("purchase_success", message));
         TextComponent msg = new TextComponent(lang.getMessage("prefix") + lang.getMessage("click_to_view_chest"));
         TextComponent viewChest = new TextComponent(lang.getMessage("view_chest_button"));
-        viewChest.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/crafter sandik"));
+        viewChest.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/crafter chest"));
         viewChest.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder(lang.getMessage("view_chest_hover")).create()));
         msg.addExtra(viewChest);
         player.spigot().sendMessage(msg);
